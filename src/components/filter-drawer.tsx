@@ -129,8 +129,9 @@ export function FilterDrawer({
                   <div className="flex flex-wrap gap-2">
                     {["All", ...categories].map((cat) => (
                       <button
+                        aria-pressed={categoryFilter === cat}
                         className={cn(
-                          "flex items-center rounded-xl border px-4 py-2 font-medium text-sm transition-all duration-300",
+                          "relative flex min-h-10 items-center text-pretty rounded-xl border px-4 py-2 font-medium text-sm transition-[background-color,border-color,box-shadow,color,scale] duration-200 ease-out active:scale-[0.96]",
                           categoryFilter === cat
                             ? "border-zinc-300 bg-white text-zinc-950 shadow-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                             : "border-transparent bg-transparent text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"

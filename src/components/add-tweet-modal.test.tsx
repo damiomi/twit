@@ -25,7 +25,7 @@ describe("AddTweetModal", () => {
       <AddTweetModal isOpen={true} onClose={vi.fn()} onSubmit={vi.fn()} />
     );
 
-    expect(screen.getByText("Add Tweet URL")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("Tweet URL")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add Tweet" })
@@ -37,7 +37,7 @@ describe("AddTweetModal", () => {
       <AddTweetModal isOpen={false} onClose={vi.fn()} onSubmit={vi.fn()} />
     );
 
-    expect(screen.queryByText("Add Tweet URL")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("calls onClose when close button is clicked", async () => {
@@ -63,7 +63,10 @@ describe("AddTweetModal", () => {
     await user.type(textarea, "https://x.com/user/status/123");
     await user.click(submitButton);
 
-    expect(onSubmit).toHaveBeenCalledWith("https://x.com/user/status/123");
+    expect(onSubmit).toHaveBeenCalledWith(
+      "https://x.com/user/status/123",
+      null
+    );
   });
 
   it("shows loading state while submitting", async () => {
@@ -119,5 +122,61 @@ describe("AddTweetModal", () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(textarea).toHaveValue("https://x.com/user/status/123");
+  });
+
+  it("submits the tweet URL along with a trimmed category", async () => {
+    const onSubmit = vi.fn();
+    const { user } = renderWithUser(
+      <AddTweetModal isOpen={true} onClose={vi.fn()} onSubmit={onSubmit} />
+    );
+
+    await user.type(
+      screen.getByLabelText("Tweet URL"),
+      "https://x.com/user/status/123"
+    );
+    await user.type(screen.getByLabelText("Category"), "  Tech  ");
+    await user.click(screen.getByRole("button", { name: "Add Tweet" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      "https://x.com/user/status/123",
+      "Tech"
+    );
+  });
+
+  it("submits a null category when the field is left empty", async () => {
+    const onSubmit = vi.fn();
+    const { user } = renderWithUser(
+      <AddTweetModal isOpen={true} onClose={vi.fn()} onSubmit={onSubmit} />
+    );
+
+    await user.type(
+      screen.getByLabelText("Tweet URL"),
+      "https://x.com/user/status/123"
+    );
+    await user.click(screen.getByRole("button", { name: "Add Tweet" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      "https://x.com/user/status/123",
+      null
+    );
+  });
+
+  it("submits a null category when the category is only whitespace", async () => {
+    const onSubmit = vi.fn();
+    const { user } = renderWithUser(
+      <AddTweetModal isOpen={true} onClose={vi.fn()} onSubmit={onSubmit} />
+    );
+
+    await user.type(
+      screen.getByLabelText("Tweet URL"),
+      "https://x.com/user/status/123"
+    );
+    await user.type(screen.getByLabelText("Category"), "   ");
+    await user.click(screen.getByRole("button", { name: "Add Tweet" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      "https://x.com/user/status/123",
+      null
+    );
   });
 });

@@ -143,7 +143,8 @@ export function AddTweetModal({
                 <input
                   aria-label="Category"
                   className={cn(
-                    "w-full rounded-xl border bg-white px-4 py-3 text-sm transition-all",
+                    "w-full rounded-xl border bg-white px-4 py-3 text-sm",
+                    "transition-[border-color,box-shadow] duration-150 ease-out",
                     "focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20",
                     "dark:bg-zinc-900 dark:text-zinc-100",
                     "border-zinc-200 dark:border-zinc-800"
@@ -159,7 +160,12 @@ export function AddTweetModal({
 
               <div className="mt-2 flex gap-3">
                 <button
-                  className="flex-1 rounded-full border border-zinc-200 bg-white px-6 py-3 font-medium text-sm text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                  className={cn(
+                    "flex-1 rounded-full border border-zinc-200 bg-white px-6 py-3 font-medium text-sm text-zinc-700",
+                    "transition-[background-color,scale] duration-150 ease-out",
+                    "hover:bg-zinc-50 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60",
+                    "dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                  )}
                   disabled={isSubmitting}
                   onClick={handleClose}
                   type="button"
@@ -168,10 +174,11 @@ export function AddTweetModal({
                 </button>
                 <button
                   className={cn(
-                    "flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 font-medium text-sm transition-all",
+                    "flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 font-medium text-sm",
+                    "transition-[background-color,scale] duration-150 ease-out",
                     isSubmitting
                       ? "cursor-not-allowed bg-zinc-400 text-white"
-                      : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+                      : "bg-zinc-950 text-white hover:bg-zinc-800 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                   )}
                   disabled={isSubmitting || !tweetUrl.trim()}
                   type="submit"
