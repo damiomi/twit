@@ -50,6 +50,7 @@ import { AddTweetModal } from "./add-tweet-modal";
 import { AdminPromptDialog } from "./admin-prompt-dialog";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ChangeAdminSecretDialog } from "./change-admin-secret-dialog";
+import { EditCategoryDialog } from "./edit-category-dialog";
 import { FilterDrawer } from "./filter-drawer";
 import { useAdminSession } from "./hooks/use-admin-session";
 import { useEscapeToClose } from "./hooks/use-escape-to-close";
@@ -814,6 +815,7 @@ const TweetEmbed = ({
   onMoveDown,
   onToggleSelect,
   onOpenImageViewer,
+  onEditCategory,
 }: {
   tweet: DbTweet;
   isAdmin: boolean;
@@ -824,6 +826,7 @@ const TweetEmbed = ({
   isSelectionMode: boolean;
   isSelected: boolean;
   onDelete: (id: number) => void;
+  onEditCategory: (id: number, currentCategory: string | null) => void;
   onMoveUp: (id: number) => void;
   onMoveDown: (id: number) => void;
   onToggleSelect: (id: number) => void;
@@ -878,6 +881,30 @@ const TweetEmbed = ({
         className="[&>div]:!m-0 min-w-0"
         data-theme={isDark ? "dark" : "light"}
       >
+        {tweet.category && (
+          <button
+            className={cn(
+              "mb-2 inline-flex items-center rounded-full px-3 py-1 font-medium text-xs transition-colors",
+              isAdmin
+                ? "cursor-pointer bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+            )}
+            disabled={!isAdmin}
+            onClick={() => onEditCategory(tweet.id, tweet.category ?? null)}
+            type="button"
+          >
+            {tweet.category}
+          </button>
+        )}
+        {!tweet.category && isAdmin && !isSelectionMode && (
+          <button
+            className="mb-2 inline-flex items-center rounded-full border border-zinc-300 border-dashed px-3 py-1 font-medium text-xs text-zinc-500 opacity-0 transition-opacity hover:bg-zinc-50 group-hover:opacity-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800/50"
+            onClick={() => onEditCategory(tweet.id, null)}
+            type="button"
+          >
+            + Add Category
+          </button>
+        )}
         {shouldUseStoredTweetData && storedTweetData ? (
           <CustomEmbeddedTweet
             onImageClick={onOpenImageViewer}
@@ -1014,6 +1041,7 @@ export default function App({
   const [loading, setLoading] = useState(needsClientLoad);
   const [searchQuery, setSearchQuery] = useState("");
   const [dateFilter, setDateFilter] = useState("All Time");
+  const [categoryFilter, setCategoryFilter] = useState("All");
   const [sortOption, setSortOption] = useState("Newest");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -1035,6 +1063,16 @@ export default function App({
 
   const [isAdminPromptOpen, setIsAdminPromptOpen] = useState(false);
   const [isChangeSecretOpen, setIsChangeSecretOpen] = useState(false);
+
+  const [editCategoryFor, setEditCategoryFor] = useState<{
+    id: number;
+    category: string | null;
+  } | null>(null);
+  const [editCategoryError, setEditCategoryError] = useState<string | null>(
+    null
+  );
+  const [isEditCategorySubmitting, setIsEditCategorySubmitting] =
+    useState(false);
 
   const handleCloseAdminPrompt = useCallback(() => {
     if (isAdminSubmitting) {
@@ -1078,6 +1116,7 @@ export default function App({
       setConfirmingBulkDelete(false);
       setIsChangeSecretOpen(false);
       setChangeSecretError(null);
+      setEditCategoryFor(null);
     }
   }, [isAdmin]);
 
@@ -1130,6 +1169,7 @@ export default function App({
       isAddModalOpen ||
       isAdminPromptOpen ||
       isChangeSecretOpen ||
+      editCategoryFor !== null ||
       (imageViewerPhotos !== null && imageViewerPhotos.length > 0);
     document.body.style.overflow = hasOverlay ? "hidden" : "";
     return () => {
@@ -1140,6 +1180,7 @@ export default function App({
     isAddModalOpen,
     isAdminPromptOpen,
     isChangeSecretOpen,
+    editCategoryFor,
     imageViewerPhotos,
   ]);
 
@@ -1148,9 +1189,25 @@ export default function App({
   useEscapeToClose(isChangeSecretOpen, handleCloseChangeSecret);
 
   const filteredTweets = useMemo(
-    () => filterTweets(tweets, { searchQuery, dateFilter, sortOption }),
-    [tweets, searchQuery, dateFilter, sortOption]
+    () =>
+      filterTweets(tweets, {
+        searchQuery,
+        dateFilter,
+        sortOption,
+        categoryFilter,
+      }),
+    [tweets, searchQuery, dateFilter, sortOption, categoryFilter]
   );
+
+  const uniqueCategories = useMemo(() => {
+    const cats = new Set<string>();
+    for (const t of tweets) {
+      if (t.category) {
+        cats.add(t.category);
+      }
+    }
+    return Array.from(cats).sort((a, b) => a.localeCompare(b));
+  }, [tweets]);
 
   useEffect(() => {
     const visibleIds = new Set(filteredTweets.map((t) => t.id));
@@ -1567,6 +1624,12 @@ export default function App({
                               isSelectionMode={selectionMode}
                               key={tweet.id}
                               onDelete={handleDelete}
+                              onEditCategory={(id, currentCategory) =>
+                                setEditCategoryFor({
+                                  id,
+                                  category: currentCategory,
+                                })
+                              }
                               onMoveDown={(id) => handleReorder(id, "down")}
                               onMoveUp={(id) => handleReorder(id, "up")}
                               onOpenImageViewer={handleOpenImageViewer}
@@ -1607,10 +1670,13 @@ export default function App({
       </AnimatePresence>
 
       <FilterDrawer
+        categories={uniqueCategories}
+        categoryFilter={categoryFilter}
         dateFilter={dateFilter}
         filteredCount={filteredTweets.length}
         isAdmin={isAdmin}
         isOpen={isFilterDrawerOpen}
+        onCategoryFilterChange={setCategoryFilter}
         onClose={() => setIsFilterDrawerOpen(false)}
         onDateFilterChange={setDateFilter}
         onSearchQueryChange={setSearchQuery}
@@ -1709,6 +1775,69 @@ export default function App({
               error instanceof Error ? error.message : "Failed to add tweet"
             );
             throw error;
+          }
+        }}
+      />
+
+      <EditCategoryDialog
+        error={editCategoryError}
+        initialCategory={editCategoryFor?.category}
+        isOpen={editCategoryFor !== null}
+        isSubmitting={isEditCategorySubmitting}
+        onClose={() => {
+          setEditCategoryFor(null);
+          setEditCategoryError(null);
+        }}
+        onSubmit={async (category) => {
+          if (!editCategoryFor) {
+            return;
+          }
+
+          setEditCategoryError(null);
+          setIsEditCategorySubmitting(true);
+          const snapshot = [...tweets];
+          const targetId = editCategoryFor.id;
+
+          try {
+            // Optimistic update
+            setTweets((prev) =>
+              prev.map((t) => (t.id === targetId ? { ...t, category } : t))
+            );
+
+            const response = await fetch("/api/tweets", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: targetId, category }),
+            });
+
+            if (response.status === 401) {
+              setTweets(snapshot);
+              expireAdmin();
+              setEditCategoryFor(null);
+              setMutationError("Admin session expired. Please unlock again.");
+              return;
+            }
+
+            if (!response.ok) {
+              setTweets(snapshot);
+              const data = await response.json().catch(() => ({}));
+              throw new Error(
+                (data as Record<string, string>).why ??
+                  (data as Record<string, string>).error ??
+                  `Failed to update category: ${response.status}`
+              );
+            }
+
+            setEditCategoryFor(null);
+          } catch (error) {
+            setTweets(snapshot);
+            setEditCategoryError(
+              error instanceof Error
+                ? error.message
+                : "Failed to update category"
+            );
+          } finally {
+            setIsEditCategorySubmitting(false);
           }
         }}
       />

@@ -76,6 +76,7 @@ describe("filterTweets - search with search_text", () => {
       searchQuery: "beasiswa",
       dateFilter: "All Time",
       sortOption: "Newest",
+      categoryFilter: "All",
     });
 
     expect(result).toHaveLength(1);
@@ -95,6 +96,7 @@ describe("filterTweets - search with search_text", () => {
       searchQuery: "beasiswa",
       dateFilter: "All Time",
       sortOption: "Newest",
+      categoryFilter: "All",
     });
 
     expect(result).toHaveLength(0);

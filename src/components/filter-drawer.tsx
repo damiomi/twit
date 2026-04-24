@@ -14,10 +14,13 @@ const SORTS = ["Manual", "Newest", "Oldest"];
 const DATES = ["All Time", "Last 7 Days", "Last 30 Days"];
 
 interface FilterDrawerProps {
+  categories: string[];
+  categoryFilter: string;
   dateFilter: string;
   filteredCount: number;
   isAdmin: boolean;
   isOpen: boolean;
+  onCategoryFilterChange: (value: string) => void;
   onClose: () => void;
   onDateFilterChange: (value: string) => void;
   onSearchQueryChange: (value: string) => void;
@@ -28,10 +31,13 @@ interface FilterDrawerProps {
 }
 
 export function FilterDrawer({
+  categories,
+  categoryFilter,
   dateFilter,
   filteredCount,
   isAdmin,
   isOpen,
+  onCategoryFilterChange,
   onClose,
   onDateFilterChange,
   onSearchQueryChange,
@@ -115,7 +121,30 @@ export function FilterDrawer({
                 </AnimatePresence>
               </div>
 
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div className="col-span-1 flex flex-col gap-3 md:col-span-2">
+                  <h3 className="font-bold text-xs text-zinc-400 uppercase tracking-widest">
+                    Category
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {["All", ...categories].map((cat) => (
+                      <button
+                        className={cn(
+                          "flex items-center rounded-xl border px-4 py-2 font-medium text-sm transition-all duration-300",
+                          categoryFilter === cat
+                            ? "border-zinc-300 bg-white text-zinc-950 shadow-sm dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                            : "border-transparent bg-transparent text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                        )}
+                        key={cat}
+                        onClick={() => onCategoryFilterChange(cat)}
+                        type="button"
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="flex flex-col gap-3">
                   <h3 className="font-bold text-xs text-zinc-400 uppercase tracking-widest">
                     Timeframe

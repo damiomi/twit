@@ -5,8 +5,10 @@ const ADD_SEARCH_TEXT_COLUMN_SQL =
   "ALTER TABLE tweets ADD COLUMN search_text TEXT";
 const ADD_TWEET_JSON_COLUMN_SQL =
   "ALTER TABLE tweets ADD COLUMN tweet_json TEXT";
+const ADD_CATEGORY_COLUMN_SQL = "ALTER TABLE tweets ADD COLUMN category TEXT";
 const SEARCH_TEXT_COLUMN_NAME = "search_text";
 const TWEET_JSON_COLUMN_NAME = "tweet_json";
+const CATEGORY_COLUMN_NAME = "category";
 const CREATE_ADMIN_SESSIONS_TABLE_SQL = `CREATE TABLE IF NOT EXISTS admin_sessions (
   token_hash TEXT PRIMARY KEY,
   expires_at INTEGER NOT NULL,
@@ -31,6 +33,7 @@ const CREATE_RATE_LIMITS_CREATED_AT_INDEX_SQL = `CREATE INDEX IF NOT EXISTS idx_
   ON rate_limits(created_at)`;
 
 const tweetsSearchTextEnsures = new WeakMap<Database, Promise<void>>();
+const tweetsCategoryEnsures = new WeakMap<Database, Promise<void>>();
 const adminSessionSchemaEnsures = new WeakMap<Database, Promise<void>>();
 const adminSecretSchemaEnsures = new WeakMap<Database, Promise<void>>();
 const rateLimitSchemaEnsures = new WeakMap<Database, Promise<void>>();
@@ -103,6 +106,41 @@ export async function ensureTweetsSearchTextColumn(
   await ensurePromise;
 }
 
+export async function ensureTweetsCategoryColumn(db: Database): Promise<void> {
+  const pendingEnsure = tweetsCategoryEnsures.get(db);
+  if (pendingEnsure) {
+    await pendingEnsure;
+    return;
+  }
+
+  const ensurePromise = (async () => {
+    const tableInfo = await db
+      .prepare(TWEETS_TABLE_INFO_SQL)
+      .all<{ name: string }>();
+    const columns = tableInfo.results ?? [];
+    const hasCategoryColumn = columns.some(
+      (column: { name: string }) => column.name === CATEGORY_COLUMN_NAME
+    );
+
+    if (!hasCategoryColumn) {
+      try {
+        await db.prepare(ADD_CATEGORY_COLUMN_SQL).run();
+      } catch (error) {
+        const message = getErrorMessage(error).toLowerCase();
+        if (!message.includes("duplicate column name: category")) {
+          throw error;
+        }
+      }
+    }
+  })().catch((error) => {
+    tweetsCategoryEnsures.delete(db);
+    throw error;
+  });
+
+  tweetsCategoryEnsures.set(db, ensurePromise);
+  await ensurePromise;
+}
+
 export async function ensureAdminSessionsSchema(db: Database): Promise<void> {
   const pendingEnsure = adminSessionSchemaEnsures.get(db);
   if (pendingEnsure) {
@@ -164,4 +202,5 @@ export async function ensureDatabaseSchema(db: Database): Promise<void> {
   await ensureAdminSecretSchema(db);
   await ensureRateLimitsSchema(db);
   await ensureTweetsSearchTextColumn(db);
+  await ensureTweetsCategoryColumn(db);
 }

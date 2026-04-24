@@ -15,6 +15,7 @@ import {
 } from "../../lib/tweet-snapshot";
 import {
   ensureAdminSessionsSchema,
+  ensureTweetsCategoryColumn,
   ensureTweetsSearchTextColumn,
 } from "../../lib/tweets-schema";
 
@@ -152,6 +153,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const db = getDbOrThrow(locals);
     await ensureAdminSessionsSchema(db);
     await ensureTweetsSearchTextColumn(db);
+    await ensureTweetsCategoryColumn(db);
     await requireAdminSession(request, db);
     requireJsonContentType(request);
     const signTweetMediaUrl = await createTweetMediaProxySigner(
@@ -160,6 +162,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     );
 
     const body = await readJsonObject(request, MAX_TWEETS_BODY_BYTES);
+    const category =
+      typeof body.category === "string" ? body.category.trim() : null;
 
     if (!body.embed_html || typeof body.embed_html !== "string") {
       throw errors.badRequest(
@@ -214,9 +218,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (degradedTweet) {
       await db
         .prepare(
-          "UPDATE tweets SET search_text = ?, tweet_json = ? WHERE id = ?"
+          "UPDATE tweets SET search_text = ?, category = COALESCE(?, category), tweet_json = ? WHERE id = ?"
         )
-        .bind(searchText, serializedTweetData, degradedTweet.id)
+        .bind(searchText, category, serializedTweetData, degradedTweet.id)
         .run();
 
       await invalidateTweetsCache(request, locals);
@@ -230,6 +234,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         id: degradedTweet.id,
         embed_html: storedHtml,
         search_text: searchText,
+        category,
         tweet_data: await rewriteTweetMediaUrls(tweetData, signTweetMediaUrl),
         sort_order: degradedTweet.sort_order,
         created_at: degradedTweet.created_at,
@@ -240,9 +245,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const result = await db
       .prepare(
-        "INSERT INTO tweets (embed_html, search_text, tweet_json, sort_order) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
+        "INSERT INTO tweets (embed_html, search_text, category, tweet_json, sort_order) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
       )
-      .bind(storedHtml, searchText, serializedTweetData)
+      .bind(storedHtml, searchText, category, serializedTweetData)
       .run();
 
     const insertedId = result.meta?.last_row_id;
@@ -267,6 +272,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         id: insertedId,
         embed_html: storedHtml,
         search_text: searchText,
+        category,
         tweet_data: await rewriteTweetMediaUrls(tweetData, signTweetMediaUrl),
         sort_order: sortOrder,
         created_at: createdAt,
@@ -299,6 +305,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const db = getDbOrThrow(locals);
     await ensureTweetsSearchTextColumn(db);
+    await ensureTweetsCategoryColumn(db);
     const signTweetMediaUrl = await createTweetMediaProxySigner(
       db,
       locals.runtime.env.ADMIN_SECRET
@@ -306,7 +313,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const result = await db
       .prepare(
-        "SELECT id, embed_html, search_text, tweet_json, sort_order, strftime('%Y-%m-%dT%H:%M:%fZ', created_at) AS created_at FROM tweets ORDER BY sort_order ASC, id ASC"
+        "SELECT id, embed_html, search_text, category, tweet_json, sort_order, strftime('%Y-%m-%dT%H:%M:%fZ', created_at) AS created_at FROM tweets ORDER BY sort_order ASC, id ASC"
       )
       .all<Record<string, unknown>>();
 
@@ -442,6 +449,45 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     return jsonResponse({ success: true });
   } catch (error) {
     const evlogError = ensureEvlogError(error, "Failed to swap tweets");
+    log.error(evlogError);
+    log.emit({ status: evlogError.status });
+    return errorResponse(evlogError);
+  }
+};
+
+export const PUT: APIRoute = async ({ request, locals }) => {
+  const log = createWorkersLogger(request);
+  try {
+    log.set({ api: { route: "PUT /api/tweets" } });
+
+    const db = getDbOrThrow(locals);
+    await ensureAdminSessionsSchema(db);
+    await ensureTweetsCategoryColumn(db);
+    await requireAdminSession(request, db);
+    requireJsonContentType(request);
+
+    const body = await readJsonObject(request, MAX_TWEETS_BODY_BYTES);
+    const id = readPositiveInt(body, "id");
+    const category =
+      typeof body.category === "string" ? body.category.trim() : null;
+
+    const result = await db
+      .prepare("UPDATE tweets SET category = ? WHERE id = ?")
+      .bind(category, id)
+      .run();
+
+    if (result.meta?.changes === 0) {
+      throw errors.notFound("tweet");
+    }
+
+    await invalidateTweetsCache(request, locals);
+
+    log.set({ tweet: { id, category } });
+    log.emit({ status: 200 });
+
+    return jsonResponse({ success: true, category });
+  } catch (error) {
+    const evlogError = ensureEvlogError(error, "Failed to update tweet");
     log.error(evlogError);
     log.emit({ status: evlogError.status });
     return errorResponse(evlogError);
