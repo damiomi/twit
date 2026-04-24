@@ -9,7 +9,7 @@ interface AddTweetModalProps {
   error?: string | null;
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (tweetUrl: string) => Promise<void> | void;
+  onSubmit: (tweetUrl: string, category: string | null) => Promise<void> | void;
 }
 
 export function AddTweetModal({
@@ -19,6 +19,7 @@ export function AddTweetModal({
   onSubmit,
 }: AddTweetModalProps) {
   const [tweetUrl, setTweetUrl] = useState("");
+  const [category, setCategory] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
@@ -29,8 +30,9 @@ export function AddTweetModal({
 
     setIsSubmitting(true);
     try {
-      await onSubmit(tweetUrl.trim());
+      await onSubmit(tweetUrl.trim(), category.trim() || null);
       setTweetUrl("");
+      setCategory("");
     } catch {
       // The parent surfaces submission errors; keep the current values for retry.
     } finally {
@@ -43,6 +45,7 @@ export function AddTweetModal({
       return;
     }
     setTweetUrl("");
+    setCategory("");
     onClose();
   };
 
@@ -134,6 +137,24 @@ export function AddTweetModal({
                     )}
                   </AnimatePresence>
                 </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <input
+                  aria-label="Category"
+                  className={cn(
+                    "w-full rounded-xl border bg-white px-4 py-3 text-sm transition-all",
+                    "focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20",
+                    "dark:bg-zinc-900 dark:text-zinc-100",
+                    "border-zinc-200 dark:border-zinc-800"
+                  )}
+                  disabled={isSubmitting}
+                  id="category"
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Category (optional)"
+                  type="text"
+                  value={category}
+                />
               </div>
 
               <div className="mt-2 flex gap-3">

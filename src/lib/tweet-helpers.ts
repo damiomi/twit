@@ -1,6 +1,7 @@
 import type { Tweet } from "react-tweet/api";
 
 export interface DbTweet {
+  category?: string | null;
   created_at: string;
   embed_html: string;
   id: number;
@@ -66,9 +67,18 @@ export function pruneSelectedIds(
 
 export function filterTweets(
   tweets: UiTweet[],
-  options: { searchQuery: string; dateFilter: string; sortOption: string }
+  options: {
+    searchQuery: string;
+    dateFilter: string;
+    sortOption: string;
+    categoryFilter: string;
+  }
 ): UiTweet[] {
   let result = [...tweets];
+
+  if (options.categoryFilter && options.categoryFilter !== "All") {
+    result = result.filter((t) => t.category === options.categoryFilter);
+  }
 
   if (options.searchQuery) {
     const q = options.searchQuery.toLowerCase();
