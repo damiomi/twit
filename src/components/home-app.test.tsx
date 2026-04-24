@@ -815,3 +815,57 @@ describe("Admin prompt dialog", () => {
     expect(screen.queryByText("Invalid admin secret.")).not.toBeInTheDocument();
   });
 });
+
+describe("Edit category dialog wiring", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("opens the edit category dialog with suggestions from the other tweets", async () => {
+    const tweetsWithCategories: DbTweet[] = [
+      {
+        id: 10,
+        embed_html:
+          '<blockquote class="twitter-tweet"><p lang="en">AI news</p></blockquote>',
+        created_at: "2025-03-01T00:00:00Z",
+        sort_order: 1,
+        category: "AI",
+      },
+      {
+        id: 11,
+        embed_html:
+          '<blockquote class="twitter-tweet"><p lang="en">Crypto update</p></blockquote>',
+        created_at: "2025-03-02T00:00:00Z",
+        sort_order: 2,
+        category: "Crypto",
+      },
+      {
+        id: 12,
+        embed_html:
+          '<blockquote class="twitter-tweet"><p lang="en">Needs a category</p></blockquote>',
+        created_at: "2025-03-03T00:00:00Z",
+        sort_order: 3,
+      },
+    ];
+
+    const { user } = renderWithUser(
+      <App initialIsAdmin={true} initialTweets={tweetsWithCategories} />
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Edit category for tweet 12" })
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Use category AI" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Use category Crypto" })
+    ).toBeInTheDocument();
+  });
+});
