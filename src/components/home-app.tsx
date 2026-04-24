@@ -883,6 +883,11 @@ const TweetEmbed = ({
       >
         {tweet.category && (
           <button
+            aria-label={
+              isAdmin
+                ? `Edit category for tweet ${tweet.id}`
+                : `Category: ${tweet.category}`
+            }
             className={cn(
               "mb-2 inline-flex items-center rounded-full px-3 py-1 font-medium text-xs transition-colors",
               isAdmin
@@ -898,6 +903,7 @@ const TweetEmbed = ({
         )}
         {!tweet.category && isAdmin && !isSelectionMode && (
           <button
+            aria-label={`Edit category for tweet ${tweet.id}`}
             className="mb-2 inline-flex items-center rounded-full border border-zinc-300 border-dashed px-3 py-1 font-medium text-xs text-zinc-500 opacity-0 transition-opacity hover:bg-zinc-50 group-hover:opacity-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800/50"
             onClick={() => onEditCategory(tweet.id, null)}
             type="button"
@@ -1781,6 +1787,7 @@ export default function App({
 
       <EditCategoryDialog
         error={editCategoryError}
+        existingCategories={uniqueCategories}
         initialCategory={editCategoryFor?.category}
         isOpen={editCategoryFor !== null}
         isSubmitting={isEditCategorySubmitting}

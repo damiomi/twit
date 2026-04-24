@@ -6,6 +6,7 @@ import { XIcon } from "./icons";
 
 interface EditCategoryDialogProps {
   error?: string | null;
+  existingCategories?: string[];
   initialCategory?: string | null;
   isOpen: boolean;
   isSubmitting?: boolean;
@@ -15,6 +16,7 @@ interface EditCategoryDialogProps {
 
 export function EditCategoryDialog({
   error,
+  existingCategories,
   isOpen,
   initialCategory,
   isSubmitting,
@@ -22,6 +24,10 @@ export function EditCategoryDialog({
   onSubmit,
 }: EditCategoryDialogProps) {
   const [categoryInput, setCategoryInput] = useState("");
+
+  const suggestions = (existingCategories ?? []).filter(
+    (category) => category.trim().length > 0
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -112,6 +118,36 @@ export function EditCategoryDialog({
                   value={categoryInput}
                 />
               </div>
+
+              {suggestions.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <p className="font-medium text-xs text-zinc-500 uppercase tracking-wider dark:text-zinc-400">
+                    Existing categories
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {suggestions.map((category) => {
+                      const isSelected = categoryInput === category;
+                      return (
+                        <button
+                          aria-label={`Use category ${category}`}
+                          aria-pressed={isSelected}
+                          className={`inline-flex min-h-9 items-center rounded-full border px-3.5 py-1.5 font-medium text-xs transition-[background-color,border-color,color,scale] duration-150 ease-out active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 ${
+                            isSelected
+                              ? "border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
+                              : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                          }`}
+                          disabled={isSubmitting}
+                          key={category}
+                          onClick={() => setCategoryInput(category)}
+                          type="button"
+                        >
+                          {category}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="mt-2 flex gap-3">
                 <button
