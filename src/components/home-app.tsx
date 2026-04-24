@@ -883,22 +883,33 @@ const TweetEmbed = ({
       >
         {tweet.category && (
           <button
-            className={cn(
-              "mb-2 inline-flex items-center rounded-full px-3 py-1 font-medium text-xs transition-colors",
+            aria-label={
               isAdmin
-                ? "cursor-pointer bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                ? `Edit category ${tweet.category}`
+                : `Category ${tweet.category}`
+            }
+            className={cn(
+              "relative mb-2 inline-flex items-center rounded-full px-3 py-1 font-medium text-xs",
+              "transition-[background-color,scale] duration-150 ease-out",
+              isAdmin
+                ? "cursor-pointer bg-zinc-100 text-zinc-700 hover:bg-zinc-200 active:not-disabled:scale-[0.96] dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                 : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
             )}
             disabled={!isAdmin}
             onClick={() => onEditCategory(tweet.id, tweet.category ?? null)}
             type="button"
           >
-            {tweet.category}
+            <span className="text-pretty">{tweet.category}</span>
           </button>
         )}
         {!tweet.category && isAdmin && !isSelectionMode && (
           <button
-            className="mb-2 inline-flex items-center rounded-full border border-zinc-300 border-dashed px-3 py-1 font-medium text-xs text-zinc-500 opacity-0 transition-opacity hover:bg-zinc-50 group-hover:opacity-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800/50"
+            className={cn(
+              "mb-2 inline-flex items-center rounded-full border border-zinc-300 border-dashed px-3 py-1 font-medium text-xs text-zinc-500 opacity-0",
+              "transition-[opacity,background-color,scale] duration-150 ease-out",
+              "hover:bg-zinc-50 active:scale-[0.96] group-hover:opacity-100",
+              "dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800/50"
+            )}
             onClick={() => onEditCategory(tweet.id, null)}
             type="button"
           >

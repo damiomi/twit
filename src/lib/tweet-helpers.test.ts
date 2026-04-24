@@ -102,3 +102,93 @@ describe("filterTweets - search with search_text", () => {
     expect(result).toHaveLength(0);
   });
 });
+
+describe("filterTweets - category filtering", () => {
+  it("returns only tweets whose category matches the selected category", () => {
+    const tweets: UiTweet[] = [
+      normalizeTweet(makeTweet({ id: 1, category: "Tech" })),
+      normalizeTweet(makeTweet({ id: 2, category: "Sports" })),
+      normalizeTweet(makeTweet({ id: 3, category: "Tech" })),
+    ];
+
+    const result = filterTweets(tweets, {
+      searchQuery: "",
+      dateFilter: "All Time",
+      sortOption: "Newest",
+      categoryFilter: "Tech",
+    });
+
+    expect(result.map((t) => t.id).sort()).toEqual([1, 3]);
+  });
+
+  it("returns every tweet when categoryFilter is 'All'", () => {
+    const tweets: UiTweet[] = [
+      normalizeTweet(makeTweet({ id: 1, category: "Tech" })),
+      normalizeTweet(makeTweet({ id: 2, category: null })),
+      normalizeTweet(makeTweet({ id: 3, category: "Sports" })),
+    ];
+
+    const result = filterTweets(tweets, {
+      searchQuery: "",
+      dateFilter: "All Time",
+      sortOption: "Newest",
+      categoryFilter: "All",
+    });
+
+    expect(result).toHaveLength(3);
+  });
+
+  it("excludes uncategorized tweets when filtering by a category", () => {
+    const tweets: UiTweet[] = [
+      normalizeTweet(makeTweet({ id: 1, category: "Tech" })),
+      normalizeTweet(makeTweet({ id: 2, category: null })),
+      normalizeTweet(makeTweet({ id: 3 })),
+    ];
+
+    const result = filterTweets(tweets, {
+      searchQuery: "",
+      dateFilter: "All Time",
+      sortOption: "Newest",
+      categoryFilter: "Tech",
+    });
+
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe(1);
+  });
+
+  it("combines a category filter with a text search", () => {
+    const tweets: UiTweet[] = [
+      normalizeTweet(
+        makeTweet({
+          id: 1,
+          category: "Tech",
+          search_text: "A deep dive into React Server Components",
+        })
+      ),
+      normalizeTweet(
+        makeTweet({
+          id: 2,
+          category: "Tech",
+          search_text: "Vue 3 released a new composition API",
+        })
+      ),
+      normalizeTweet(
+        makeTweet({
+          id: 3,
+          category: "Sports",
+          search_text: "React to the game-winning play",
+        })
+      ),
+    ];
+
+    const result = filterTweets(tweets, {
+      searchQuery: "react",
+      dateFilter: "All Time",
+      sortOption: "Newest",
+      categoryFilter: "Tech",
+    });
+
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe(1);
+  });
+});

@@ -58,19 +58,19 @@ export function EditCategoryDialog({
             onClick={handleClose}
           />
           <motion.div
-            animate={{ y: 0, opacity: 1 }}
+            animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
             aria-labelledby="edit-category-title"
             aria-modal={true}
             className="fixed inset-x-4 top-[14%] z-[70] mx-auto max-w-md overflow-hidden rounded-[2rem] border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
-            exit={{ y: 20, opacity: 0 }}
-            initial={{ y: 20, opacity: 0 }}
+            exit={{ y: -12, opacity: 0, filter: "blur(4px)" }}
+            initial={{ y: 12, opacity: 0, filter: "blur(4px)" }}
             role="dialog"
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
           >
             <div className="flex items-center justify-between border-zinc-100 border-b px-6 py-4 dark:border-zinc-800">
               <div>
                 <h2
-                  className="font-display font-semibold text-lg dark:text-zinc-50"
+                  className="text-balance font-display font-semibold text-lg dark:text-zinc-50"
                   id="edit-category-title"
                 >
                   Edit Category
@@ -78,7 +78,7 @@ export function EditCategoryDialog({
               </div>
               <button
                 aria-label="Close edit category dialog"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 transition-colors hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 transition-[background-color,scale] duration-150 ease-out after:absolute after:inset-0 after:-m-[2px] after:content-[''] hover:bg-zinc-200 active:not-disabled:scale-[0.96] dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
                 onClick={handleClose}
                 type="button"
               >
@@ -88,7 +88,7 @@ export function EditCategoryDialog({
 
             <form className="flex flex-col gap-4 p-6" onSubmit={handleSubmit}>
               {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-800 text-sm dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-200">
+                <div className="text-pretty rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-800 text-sm dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-200">
                   {error}
                 </div>
               )}
@@ -102,7 +102,7 @@ export function EditCategoryDialog({
                 </label>
                 <input
                   autoFocus
-                  className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm transition-all focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                  className="w-full rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-sm transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
                   disabled={isSubmitting}
                   id="edit-category-input"
                   maxLength={100}
@@ -115,7 +115,7 @@ export function EditCategoryDialog({
 
               <div className="mt-2 flex gap-3">
                 <button
-                  className="flex-1 rounded-full border border-zinc-200 bg-white px-6 py-3 font-medium text-sm text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                  className="flex-1 rounded-full border border-zinc-200 bg-white px-6 py-3 font-medium text-sm text-zinc-700 transition-[background-color,scale] duration-150 ease-out hover:bg-zinc-50 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                   disabled={isSubmitting}
                   onClick={handleClose}
                   type="button"
@@ -123,7 +123,7 @@ export function EditCategoryDialog({
                   Cancel
                 </button>
                 <button
-                  className="flex-1 rounded-full bg-zinc-950 px-6 py-3 font-medium text-sm text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-400 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  className="flex-1 rounded-full bg-zinc-950 px-6 py-3 font-medium text-sm text-white transition-[background-color,scale] duration-150 ease-out hover:bg-zinc-800 active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:bg-zinc-400 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                   disabled={isSubmitting}
                   type="submit"
                 >

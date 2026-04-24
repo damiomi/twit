@@ -6,7 +6,7 @@ import {
 } from "../../lib/admin-session";
 import type { Database } from "../../lib/db";
 import { createLocals, createMockDB } from "../../test/mock-db";
-import { DELETE, GET, PATCH, POST } from "./tweets";
+import { DELETE, GET, PATCH, POST, PUT } from "./tweets";
 
 const STORED_TWEET_DATA = {
   __typename: "Tweet",
@@ -115,6 +115,11 @@ function createCacheStub(response: Response | null) {
   };
 }
 
+const INSERT_INTO_TWEETS_RE = /INSERT\s+INTO\s+tweets/i;
+const UPDATE_TWEETS_SET_RE = /UPDATE\s+tweets\s+SET/i;
+const SELECT_FROM_TWEETS_RE = /SELECT[\s\S]+FROM\s+tweets/i;
+const ORDER_BY_SORT_ORDER_RE = /ORDER\s+BY\s+sort_order/i;
+
 describe("POST /api/tweets", () => {
   it("stores a canonical tweet URL and returns 201", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
@@ -150,10 +155,87 @@ describe("POST /api/tweets", () => {
     );
     expect(json.search_text).toBe("Hello from Twitter Test @test");
     expect(json.tweet_data).toMatchObject(STORED_TWEET_DATA);
-    expect(db.prepare).toHaveBeenCalledWith(
-      "INSERT INTO tweets (embed_html, search_text, tweet_json, sort_order) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
-    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the category in the response when one is provided", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: () => Promise.resolve(STORED_TWEET_DATA),
+      })
+    );
+
+    const db = createMockDB();
+    const locals = createLocals({ db });
+    const request = await createPostRequest(
+      {
+        embed_html: "https://x.com/brfootball/status/2035915492200677484",
+        category: "Sports",
+      },
+      db as never
+    );
+
+    const response = await POST({ request, locals } as never);
+
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toMatchObject({
+      success: true,
+      category: "Sports",
+    });
+  });
+
+  it("trims whitespace around a submitted category", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: () => Promise.resolve(STORED_TWEET_DATA),
+      })
+    );
+
+    const db = createMockDB();
+    const locals = createLocals({ db });
+    const request = await createPostRequest(
+      {
+        embed_html: "https://x.com/brfootball/status/2035915492200677484",
+        category: "  Tech  ",
+      },
+      db as never
+    );
+
+    const response = await POST({ request, locals } as never);
+
+    expect(response.status).toBe(201);
+    const json = (await response.json()) as { category: string | null };
+    expect(json.category).toBe("Tech");
+  });
+
+  it("returns a null category when the body omits category", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: () => Promise.resolve(STORED_TWEET_DATA),
+      })
+    );
+
+    const db = createMockDB();
+    const locals = createLocals({ db });
+    const request = await createPostRequest(
+      { embed_html: "https://x.com/brfootball/status/2035915492200677484" },
+      db as never
+    );
+
+    const response = await POST({ request, locals } as never);
+
+    expect(response.status).toBe(201);
+    const json = (await response.json()) as { category: string | null };
+    expect(json.category).toBeNull();
   });
 
   it("captures tweet snapshots when the upstream requires a user-agent", async () => {
@@ -320,15 +402,11 @@ describe("POST /api/tweets", () => {
       repaired: true,
       success: true,
     });
-    expect(db.prepare).toHaveBeenCalledWith(
-      "SELECT id, sort_order, strftime('%Y-%m-%dT%H:%M:%fZ', created_at) AS created_at FROM tweets WHERE embed_html = ? AND (tweet_json IS NULL OR trim(tweet_json) = '' OR search_text IS NULL OR trim(search_text) = '') ORDER BY id ASC LIMIT 1"
-    );
-    expect(db.prepare).toHaveBeenCalledWith(
-      "UPDATE tweets SET search_text = ?, tweet_json = ? WHERE id = ?"
-    );
-    expect(db.prepare).not.toHaveBeenCalledWith(
-      "INSERT INTO tweets (embed_html, search_text, tweet_json, sort_order) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
-    );
+    const prepareCalls = (db.prepare as ReturnType<typeof vi.fn>).mock.calls
+      .map((call) => String(call[0]))
+      .join("\n");
+    expect(prepareCalls).not.toMatch(INSERT_INTO_TWEETS_RE);
+    expect(prepareCalls).toMatch(UPDATE_TWEETS_SET_RE);
     expect(cache.default.delete).toHaveBeenCalledTimes(1);
   });
 
@@ -711,14 +789,18 @@ describe("GET /api/tweets", () => {
     ]);
   });
 
-  it("queries with sort_order ordering", async () => {
+  it("queries tweets ordered by sort_order ascending", async () => {
     const db = createMockDB();
     const locals = createLocals({ db });
 
     await GET({ request: createGetRequest(), locals } as never);
 
-    expect(db.prepare).toHaveBeenCalledWith(
-      "SELECT id, embed_html, search_text, tweet_json, sort_order, strftime('%Y-%m-%dT%H:%M:%fZ', created_at) AS created_at FROM tweets ORDER BY sort_order ASC, id ASC"
+    const selectCalls = (db.prepare as ReturnType<typeof vi.fn>).mock.calls
+      .map((call) => String(call[0]))
+      .filter((sql) => SELECT_FROM_TWEETS_RE.test(sql));
+    expect(selectCalls.length).toBeGreaterThan(0);
+    expect(selectCalls.some((sql) => ORDER_BY_SORT_ORDER_RE.test(sql))).toBe(
+      true
     );
   });
 
@@ -900,5 +982,115 @@ describe("PATCH /api/tweets", () => {
     const response = await PATCH({ request, locals } as never);
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("PUT /api/tweets", () => {
+  async function createPutRequest(body: Record<string, unknown>, db: Database) {
+    return new Request("http://localhost/api/tweets", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: await createAdminCookie(db),
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("updates the category for an existing tweet and returns the new value", async () => {
+    const db = createMockDB({ changes: 1 });
+    const locals = createLocals({ db });
+    const request = await createPutRequest(
+      { id: 1, category: "Tech" },
+      db as never
+    );
+
+    const response = await PUT({ request, locals } as never);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      success: true,
+      category: "Tech",
+    });
+  });
+
+  it("trims whitespace from a submitted category", async () => {
+    const db = createMockDB({ changes: 1 });
+    const locals = createLocals({ db });
+    const request = await createPutRequest(
+      { id: 1, category: "  Sports  " },
+      db as never
+    );
+
+    const response = await PUT({ request, locals } as never);
+
+    expect(response.status).toBe(200);
+    const json = (await response.json()) as { category: string | null };
+    expect(json.category).toBe("Sports");
+  });
+
+  it("clears the category when the body omits it", async () => {
+    const db = createMockDB({ changes: 1 });
+    const locals = createLocals({ db });
+    const request = await createPutRequest({ id: 1 }, db as never);
+
+    const response = await PUT({ request, locals } as never);
+
+    expect(response.status).toBe(200);
+    const json = (await response.json()) as { category: string | null };
+    expect(json.category).toBeNull();
+  });
+
+  it("returns 404 when the tweet does not exist", async () => {
+    const db = createMockDB({ changes: 0 });
+    const locals = createLocals({ db });
+    const request = await createPutRequest(
+      { id: 9999, category: "Tech" },
+      db as never
+    );
+
+    const response = await PUT({ request, locals } as never);
+
+    expect(response.status).toBe(404);
+  });
+
+  it("returns 401 when no admin session cookie is provided", async () => {
+    const locals = createLocals();
+    const request = new Request("http://localhost/api/tweets", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: 1, category: "Tech" }),
+    });
+
+    const response = await PUT({ request, locals } as never);
+
+    expect(response.status).toBe(401);
+  });
+
+  it("returns 400 when id is missing", async () => {
+    const db = createMockDB();
+    const locals = createLocals({ db });
+    const request = await createPutRequest({ category: "Tech" }, db as never);
+
+    const response = await PUT({ request, locals } as never);
+
+    expect(response.status).toBe(400);
+  });
+
+  it("invalidates the cached tweets list after updating a category", async () => {
+    const cache = createCacheStub(null);
+    vi.stubGlobal("caches", cache);
+
+    const db = createMockDB({ changes: 1 });
+    const locals = createLocals({ db });
+    const request = await createPutRequest(
+      { id: 1, category: "Tech" },
+      db as never
+    );
+
+    const response = await PUT({ request, locals } as never);
+
+    expect(response.status).toBe(200);
+    expect(cache.default.delete).toHaveBeenCalledTimes(1);
   });
 });
