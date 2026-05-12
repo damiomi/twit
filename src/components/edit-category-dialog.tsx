@@ -6,6 +6,7 @@ import { XIcon } from "./icons";
 
 interface EditCategoryDialogProps {
   error?: string | null;
+  existingCategories?: readonly string[];
   initialCategory?: string | null;
   isOpen: boolean;
   isSubmitting?: boolean;
@@ -13,8 +14,27 @@ interface EditCategoryDialogProps {
   onSubmit: (category: string | null) => Promise<void> | void;
 }
 
+function dedupeCategories(categories: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of categories) {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
 export function EditCategoryDialog({
   error,
+  existingCategories,
   isOpen,
   initialCategory,
   isSubmitting,
@@ -45,6 +65,8 @@ export function EditCategoryDialog({
     }
     await onSubmit(categoryInput.trim() || null);
   };
+
+  const chips = dedupeCategories(existingCategories ?? []);
 
   return (
     <AnimatePresence>
@@ -111,6 +133,32 @@ export function EditCategoryDialog({
                   type="text"
                   value={categoryInput}
                 />
+                {chips.length > 0 && (
+                  <fieldset className="-mx-1 flex flex-wrap gap-1.5 border-0 px-1 pt-1">
+                    <legend className="sr-only">Existing categories</legend>
+                    {chips.map((chip) => {
+                      const isSelected =
+                        chip.toLowerCase() ===
+                        categoryInput.trim().toLowerCase();
+                      return (
+                        <button
+                          aria-pressed={isSelected}
+                          className={
+                            isSelected
+                              ? "rounded-full bg-zinc-900 px-3.5 py-2 font-medium text-white text-xs shadow-sm transition-[background-color,color,scale] duration-150 active:scale-[0.96] dark:bg-zinc-100 dark:text-zinc-900"
+                              : "rounded-full border border-zinc-200 bg-white px-3.5 py-2 font-medium text-xs text-zinc-700 transition-[background-color,color,scale] duration-150 hover:bg-zinc-50 active:scale-[0.96] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                          }
+                          disabled={isSubmitting}
+                          key={chip}
+                          onClick={() => setCategoryInput(chip)}
+                          type="button"
+                        >
+                          {chip}
+                        </button>
+                      );
+                    })}
+                  </fieldset>
+                )}
               </div>
 
               <div className="mt-2 flex gap-3">

@@ -25,7 +25,9 @@ describe("AddTweetModal", () => {
       <AddTweetModal isOpen={true} onClose={vi.fn()} onSubmit={vi.fn()} />
     );
 
-    expect(screen.getByText("Add Tweet URL")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Add Tweet" })
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Tweet URL")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Add Tweet" })
@@ -37,7 +39,9 @@ describe("AddTweetModal", () => {
       <AddTweetModal isOpen={false} onClose={vi.fn()} onSubmit={vi.fn()} />
     );
 
-    expect(screen.queryByText("Add Tweet URL")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Add Tweet" })
+    ).not.toBeInTheDocument();
   });
 
   it("calls onClose when close button is clicked", async () => {
@@ -63,7 +67,10 @@ describe("AddTweetModal", () => {
     await user.type(textarea, "https://x.com/user/status/123");
     await user.click(submitButton);
 
-    expect(onSubmit).toHaveBeenCalledWith("https://x.com/user/status/123");
+    expect(onSubmit).toHaveBeenCalledWith(
+      "https://x.com/user/status/123",
+      null
+    );
   });
 
   it("shows loading state while submitting", async () => {

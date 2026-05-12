@@ -151,7 +151,7 @@ describe("POST /api/tweets", () => {
     expect(json.search_text).toBe("Hello from Twitter Test @test");
     expect(json.tweet_data).toMatchObject(STORED_TWEET_DATA);
     expect(db.prepare).toHaveBeenCalledWith(
-      "INSERT INTO tweets (embed_html, search_text, tweet_json, sort_order) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
+      "INSERT INTO tweets (embed_html, search_text, category, tweet_json, sort_order) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -324,10 +324,10 @@ describe("POST /api/tweets", () => {
       "SELECT id, sort_order, strftime('%Y-%m-%dT%H:%M:%fZ', created_at) AS created_at FROM tweets WHERE embed_html = ? AND (tweet_json IS NULL OR trim(tweet_json) = '' OR search_text IS NULL OR trim(search_text) = '') ORDER BY id ASC LIMIT 1"
     );
     expect(db.prepare).toHaveBeenCalledWith(
-      "UPDATE tweets SET search_text = ?, tweet_json = ? WHERE id = ?"
+      "UPDATE tweets SET search_text = ?, category = COALESCE(?, category), tweet_json = ? WHERE id = ?"
     );
     expect(db.prepare).not.toHaveBeenCalledWith(
-      "INSERT INTO tweets (embed_html, search_text, tweet_json, sort_order) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
+      "INSERT INTO tweets (embed_html, search_text, category, tweet_json, sort_order) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
     );
     expect(cache.default.delete).toHaveBeenCalledTimes(1);
   });
@@ -506,7 +506,7 @@ describe("POST /api/tweets", () => {
       status: 502,
     });
     expect(db.prepare).not.toHaveBeenCalledWith(
-      "INSERT INTO tweets (embed_html, search_text, tweet_json, sort_order) VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
+      "INSERT INTO tweets (embed_html, search_text, category, tweet_json, sort_order) VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM tweets))"
     );
   });
 });
@@ -718,7 +718,7 @@ describe("GET /api/tweets", () => {
     await GET({ request: createGetRequest(), locals } as never);
 
     expect(db.prepare).toHaveBeenCalledWith(
-      "SELECT id, embed_html, search_text, tweet_json, sort_order, strftime('%Y-%m-%dT%H:%M:%fZ', created_at) AS created_at FROM tweets ORDER BY sort_order ASC, id ASC"
+      "SELECT id, embed_html, search_text, category, tweet_json, sort_order, strftime('%Y-%m-%dT%H:%M:%fZ', created_at) AS created_at FROM tweets ORDER BY sort_order ASC, id ASC"
     );
   });
 
