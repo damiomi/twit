@@ -1781,6 +1781,7 @@ export default function App({
 
       <EditCategoryDialog
         error={editCategoryError}
+        existingCategories={uniqueCategories}
         initialCategory={editCategoryFor?.category}
         isOpen={editCategoryFor !== null}
         isSubmitting={isEditCategorySubmitting}
